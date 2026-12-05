@@ -205,7 +205,7 @@ jobs:
           echo "Rendered $(wc -l < .release-body.md) lines."
 
       - name: Create the draft release
-        uses: softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815 # v3.0.5
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: v${{ inputs.version }}
           name: KimFlow v${{ inputs.version }}
