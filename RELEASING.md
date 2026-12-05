@@ -72,6 +72,10 @@ there is no tag and no draft to clean up — fix the problem and run it again.
 release time, and the workflow fails rather than publish notes with a
 placeholder still in them.
 
+**The download can be verified.** The draft includes `SHA256SUMS` next to the
+installer. The installer is also kept as a workflow artifact for recovery if
+draft creation fails after the build.
+
 **Nothing is published by a push.** The Release workflow has no push trigger at
 all.
 
@@ -91,6 +95,11 @@ inside the workflow so the bump commit is clearly machine-made.
 **A release can only run from `main`.** If you start it from another branch it
 stops immediately with a message, rather than quietly releasing whatever is
 there.
+
+**The release job carries the `release` environment label.** No reviewers are
+configured yet, so nothing pauses. If you add required reviewers in repo
+settings later, the job will wait for approval before building and tagging —
+no workflow edit needed.
 
 **Tags are `v1.4.2`.** Your existing tags are inconsistent (`v1.0.0`,
 `v1.4.0`, but `1.4.1` with no `v`). New ones always carry the `v`. The old ones

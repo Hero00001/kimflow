@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Keeps the full-SHA action pins current. Dependabot understands the
+  # `# vX.Y.Z` comment next to each SHA and updates both together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns:
+          - "*"
