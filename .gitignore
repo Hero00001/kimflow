@@ -17,9 +17,9 @@ refactor.txt
 docs/
 .superpowers/
 real refcator.md
-/.scratch/i18n-settings
-# Screenshots produced by scripts/widget-shot.cjs are build artifacts.
-/.scratch/flow-bar-widget/shots/
+# AI-authored specs, code reviews, debugging notes and conversation records
+# belong in the local private folder, never in this repository.
+.scratch/
 /.workbuddy-ai
 src/i18n/REVIEW.md
 
