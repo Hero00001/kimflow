@@ -20,8 +20,8 @@
   var pure = window.KimFlowWidgetPure || {};
   var WIDGET_STATES = ['idle', 'listening', 'paused', 'processing'];
   var LABELS = { idle: '', listening: 'Listening', paused: 'Paused', processing: 'Transcribing' };
-  // Per-bar weight from the spec (§6.3): a fixed silhouette that the level
-  // scales, so the bars never look random.
+  // Fixed per-bar weights: the level scales a stable silhouette, so the
+  // bars never look random.
   var WEIGHTS = [0.5, 0.7, 0.9, 0.6, 1, 0.8, 0.95, 0.65, 0.85, 0.55, 0.75, 0.45];
 
   // ---- pure helpers, with local fallbacks if widget-pure.js is missing ----

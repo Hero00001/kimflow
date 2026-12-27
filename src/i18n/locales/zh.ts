@@ -1,7 +1,7 @@
 /**
  * Simplified Chinese (zh) locale — PROVISIONAL, PENDING NATIVE REVIEW.
  *
- * Authored without a native reviewer, using the method required by the spec:
+ * Authored without a native reviewer, following a fixed method:
  *   1. Standard software terms resolved against Microsoft's published zh-CN
  *      terminology (设置 / 下载 / 搜索 / 清除 / 提供程序 / 模型 / 麦克风).
  *   2. Phrasing aligned with mature, native-reviewed zh-CN locales shipped in

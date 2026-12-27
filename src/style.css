@@ -32,7 +32,7 @@
   --transition:     160ms ease;
 }
 
-/* ── Light theme (spec §Theme architecture) ──────────────────────────────
+/* ── Light theme ────────────────────────────────────────────────────────
    Black-and-white monochrome. `:root` above stays the dark set, so an absent
    or "dark" data-theme is pixel-identical to the pre-theme appearance. The
    light accent defaults to black; its hover/subtle pair mirrors what

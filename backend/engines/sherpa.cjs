@@ -6,16 +6,15 @@
  * `resolveSherpaModel(language, storedModel, deps)` returns either
  * `{ model, engine: 'sherpa-onnx' }` or `{ fallback: 'whisper-cpp' }`.
  *
- * Routing is deliberately narrow (spec §Locked decisions): ONLY zh/yue/ja/ko
- * dictation reaches SenseVoice, and only when the user chose the sherpa-onnx
- * local engine AND the sidecar + model are present. English and Arabic stay
- * on whisper.cpp — never regress them. `auto` also falls back: SenseVoice
- * covers four languages, and "auto" means "I don't know", which is exactly
- * when the wider whisper model must answer.
+ * Routing is narrow on purpose: only zh/yue/ja/ko dictation reaches
+ * SenseVoice, and only when the user picked the sherpa-onnx local engine and
+ * the sidecar + model are on disk. English and Arabic stay on whisper.cpp.
+ * `auto` falls back too: SenseVoice covers four languages, and "auto" means
+ * "I don't know", which is exactly when the wider whisper model should answer.
  *
- * Vocabulary is accepted for signature symmetry with the other engines but is
- * deliberately NOT passed: SenseVoice has no hotword mechanism (spec: do not
- * fake it).
+ * The vocabulary argument is accepted so all engines share a signature, but
+ * it is not passed through: SenseVoice has no hotword mechanism, and faking
+ * one would be worse than ignoring the list.
  */
 const fs = require('fs');
 const path = require('path');
@@ -31,7 +30,7 @@ const execFileAsync = promisify(execFile);
 
 const SENSE_VOICE_MODEL_ID = 'sense-voice-int8';
 const SENSE_VOICE_MODEL_IDS = new Set([SENSE_VOICE_MODEL_ID]);
-// SenseVoice-Small's language coverage (spec §Goal). Yue = Cantonese.
+// Languages SenseVoice-Small can transcribe. Yue = Cantonese.
 const SHERPA_LANGUAGES = new Set(['zh', 'yue', 'ja', 'ko']);
 
 const SHERPA_BINARY_NAME = process.platform === 'win32' ? 'sherpa-onnx-offline.exe' : 'sherpa-onnx-offline';
@@ -76,9 +75,9 @@ function findFileRecursive(dir, name, depth = 3) {
  * Locate the sherpa-onnx-offline sidecar.
  *
  * Resolution order (mirrors resolveWhisperBinary's pattern):
- *   1. `KIMFLOW_SHERPA_BIN` env override (tests + advanced setups; the app
- *      deliberately has NO sherpaBinaryPath setting — spec allows exactly
- *      localEngine + sherpaModel).
+ *   1. `KIMFLOW_SHERPA_BIN` env override (tests and advanced setups). The
+ *      app has no sherpaBinaryPath setting; users only choose localEngine
+ *      and sherpaModel.
  *   2. The extracted runtime under CONFIG_DIR/sherpa/ (where the registry
  *      download unpacks the win-x64 runtime archive).
  *   3. The bundled backend/bin sidecar (asar.unpacked layout, whisper-style).

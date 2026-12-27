@@ -57,9 +57,9 @@
   /**
    * Resolve the colour used by the listening bars and the processing dots.
    *
-   * The shipped default accent (`#8b5cf6`) is rendered white per the visual
-   * spec, and an absent or malformed accent also falls back to white. Any
-   * other valid hex colour is used as-is.
+   * The default accent (`#8b5cf6`) renders white here, and an absent or
+   * malformed accent falls back to white too. Any other valid hex colour is
+   * used as-is.
    *
    * @param {unknown} accentColor `settings.accentColor`
    * @returns {string} a `#rrggbb` string

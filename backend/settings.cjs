@@ -35,11 +35,10 @@ const DEFAULT_SETTINGS = {
   deepgramModel: 'auto',
   speechmaticsApiKey: '',
   recordingMode: 'toggle',
-  // Which engine powers the 'local' engine choice (sensevoice spec §Locked
-  // decisions): whisper.cpp is today's behavior and the default; sherpa-onnx
-  // routes ONLY zh/yue/ja/ko dictation to SenseVoice-Small (when the sidecar
-  // + model are downloaded — backend/engines/sherpa.cjs resolves per request
-  // and falls back to whisper.cpp otherwise).
+  // Which engine powers the 'local' choice. whisper.cpp is the default and
+  // keeps the old behavior. sherpa-onnx routes only zh/yue/ja/ko dictation to
+  // SenseVoice-Small when the sidecar and model are downloaded; everything
+  // else falls back to whisper.cpp (see backend/engines/sherpa.cjs).
   localEngine: 'whisper-cpp',
   // Registry id of the SenseVoice model (backend/model-download.cjs registry).
   sherpaModel: 'sense-voice-int8',
@@ -58,9 +57,8 @@ const DEFAULT_SETTINGS = {
   pauseHotkey: '',
   accentColor: '#8b5cf6',
   // UI theme: 'system' follows the OS light/dark preference live, 'light' and
-  // 'dark' pin it explicitly. Dark ships as the default (spec §Locked
-  // decisions) so existing installs see no change; the floating overlay/
-  // widget windows are always dark regardless of this value.
+  // 'dark' pin it. Dark is the default so existing installs see no change;
+  // the overlay and widget windows are always dark whatever this is set to.
   theme: 'dark',
   translationEnabled: false,
   translationProvider: 'gemini',
