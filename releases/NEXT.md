@@ -13,68 +13,33 @@
 
 # KimFlow {{version}}
 
-SenseVoice joins as a second local engine, the app gets a light theme, and the
-settings page is reorganized. A code review of all of that turned up six more
-bugs, fixed here too.
+A maintenance release. Deepgram moved to its new SDK, and the build toolchain
+caught up with the current major versions. Nothing in the UI moved.
 
-## New: SenseVoice local engine
+## Deepgram
 
-- **Chinese, Japanese, Korean and Cantonese dictation can now run fully
-  offline** through SenseVoice-Small. Pick it in Settings → Speech under Local
-  engine, next to Whisper.
-- One click downloads the runtime and the model (about 185 MB total) behind a
-  single progress bar. The runtime needs no VC++ Redistributable.
-- English, Arabic and every other language keep using Whisper. If SenseVoice
-  is missing or half-installed, dictation falls back to Whisper and the UI
-  tells you which one is active.
-- History entries now record what produced them: engine, model and polish
-  mode.
+- KimFlow now talks to Deepgram through SDK v5. The old client calls no longer
+  exist, so this was required, not cosmetic.
+- Long dictations are no longer cut off by the client. The request ceiling went
+  from 60 seconds to 300 seconds; the 10 minute recording cap is unchanged.
+- Cancel now aborts the Deepgram request instead of letting it finish in the
+  background and ignoring the reply.
+- A failed Deepgram request shows one readable line in Settings. Proxy HTML
+  error pages are trimmed down to the useful text instead of dumping status
+  and markup into the dialog.
 
-## Appearance
+## Under the hood
 
-- **Light theme.** A black-and-white day mode sits next to the dark one.
-  Settings → Appearance → Theme offers System, Light and Dark. Dark stays the
-  default so nothing changes until you ask; System follows Windows live.
-- The accent color picker still works. Leave it alone and each theme uses its
-  own designed accent (black in light mode, purple in dark).
-- The floating overlay stays dark in both themes, since it sits on top of
-  whatever app you are typing into.
-
-## Settings, reorganized
-
-- Input and Engine are now one Speech section. Text cleanup is called Output.
-  A row of section chips at the top opens, collapses and scrolls to each
-  section.
-- Every existing setting survived the move. Nothing was removed.
-
-## History and vocabulary
-
-- Clearing history now asks twice. A stray click no longer wipes it.
-- Every history entry has a copy button.
-- The vocabulary field shows chips with a count instead of a bare textarea.
-  The stored format is unchanged.
-
-## Fixes
-
-- Changing any setting no longer silently flips the app to your Windows
-  theme. The Theme dropdown was not initialized on load, so the next save
-  rewrote the theme behind your back.
-- SenseVoice problems used to show up as "Whisper model not found" or
-  "Network error". They now say what actually happened.
-- Removing a vocabulary chip with blank lines in the list removed the wrong
-  line and left a chip that could not be removed.
-- A failed re-download can no longer destroy a working SenseVoice install,
-  and two downloads of the same model can no longer run at once.
-- The UI could show SenseVoice as not ready while it was actually in use.
-- Arabic and Chinese UI text ships with the app now (IBM Plex Sans Arabic,
-  Noto Sans SC), so it renders the same on every machine instead of depending
-  on your installed Windows fonts.
-- Labels across the app moved to sentence case, and the i18n tests now fail
-  when a translation goes missing or empty in any language.
+- Electron 45.6, Vite 8, TypeScript 7, electron-builder 26, concurrently 10,
+  wait-on 9, axios 1.22, form-data 4.0.7, @deepgram/sdk 5.21.
+- The test loader now transpiles with esbuild, because TypeScript 7 dropped
+  its single-file transpile API. esbuild is a dev dependency and does not
+  ship in the installer.
+- ws updated to 8.23.4. One dev-only advisory remains in tar, which sits
+  inside electron-builder's packaging tools and never runs in the app.
+- README rewritten: shorter, with diagrams for the dictation pipeline and the
+  two windows.
 
 ## Known limitations
 
-- SenseVoice does not support the vocabulary list; your words still apply to
-  Whisper and Deepgram.
-- The SenseVoice setup downloads about 185 MB on first use.
 - No auto-update and no code signing, unchanged from earlier releases.

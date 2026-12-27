@@ -11,11 +11,19 @@ updates:
         patterns:
           - "*"
 
+  # Minor and patch updates arrive together in one PR. Major bumps stay out
+  # of the group on purpose: they come as separate PRs so each one gets read
+  # before it is merged. The grouped PR that bundled six majors in December
+  # 2026 is what broke CI.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
     groups:
-      npm:
+      npm-minor-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
