@@ -9,7 +9,9 @@ let mediaRecorder: MediaRecorder | null = null;let mediaStream: MediaStream | nu
 let recordingChunks: Blob[] = [];
 let meterContext: AudioContext | null = null;
 let meterAnalyser: AnalyserNode | null = null;
-let meterData: Uint8Array | null = null;
+// `getByteTimeDomainData` takes a `Uint8Array<ArrayBuffer>`, so keep the buffer
+// type concrete instead of the default `Uint8Array<ArrayBufferLike>`.
+let meterData: Uint8Array<ArrayBuffer> | null = null;
 let meterRaf = 0;
 
 export async function encodeWav(blob: Blob): Promise<ArrayBuffer> {

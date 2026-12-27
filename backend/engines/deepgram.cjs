@@ -86,6 +86,45 @@ function throwIfAborted(signal) {
   }
 }
 
+// Error text ends up in the settings dialog, which shows a single line, so
+// nothing longer than this is worth building.
+const MAX_ERROR_CHARS = 200;
+
+function singleLine(text) {
+  const collapsed = String(text).replace(/\s+/g, ' ').trim();
+  return collapsed.length > MAX_ERROR_CHARS
+    ? `${collapsed.slice(0, MAX_ERROR_CHARS - 1).trimEnd()}…`
+    : collapsed;
+}
+
+// SDK errors carry the API response body; the raw `message` is a multi-line
+// dump of status + JSON body, so prefer the API's own sentence when present.
+function sdkErrorMessage(error) {
+  const body = error?.body;
+  if (body && typeof body === 'object') {
+    const detail = body.err_msg || body.message;
+    if (typeof detail === 'string' && detail.trim()) return singleLine(detail);
+  }
+  const raw = error?.message || String(error ?? '');
+  // A body that is not JSON — a proxy's HTML error page, say — arrives as
+  // `Status code: 502\nBody: "<html>\n  …"`. The body is the useful half, and
+  // the escaped newlines have to go before it can read as one line.
+  const bodyLine = /(?:^|\n)\s*Body:\s*([\s\S]*)$/.exec(raw);
+  if (!bodyLine) return singleLine(raw);
+  const value = bodyLine[1]
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\\[nrt]/g, ' ');
+  return singleLine(value) || singleLine(raw);
+}
+
+// The SDK caps every request at 60s unless told otherwise, which a long
+// recording can exceed, and it can abort the in-flight request itself once the
+// caller's signal fires.
+function sdkRequestOptions(signal) {
+  return { timeoutInSeconds: 300, abortSignal: signal || undefined };
+}
+
 async function transcribe(apiKey, audioPath, language, model, signal, polishMode, vocabulary) {
   throwIfAborted(signal);
   const key = String(apiKey || '').trim();
@@ -93,8 +132,8 @@ async function transcribe(apiKey, audioPath, language, model, signal, polishMode
 
   const audioBuffer = fs.readFileSync(audioPath);
   debugLog('Deepgram: audio loaded', { bytes: audioBuffer.length, file: audioPath });
-  const { createClient } = require('@deepgram/sdk');
-  const deepgram = createClient(key);
+  const { DeepgramClient } = require('@deepgram/sdk');
+  const deepgram = new DeepgramClient({ apiKey: key });
   // Vocabulary params key off the RESOLVED model ('nova-2' vs 'nova-3' use
   // different request params), not the raw stored setting.
   const resolved = resolveDeepgramModel(language, model);
@@ -113,25 +152,31 @@ async function transcribe(apiKey, audioPath, language, model, signal, polishMode
 
   let response;
   try {
-    response = await awaitAbortable(deepgram.listen.prerecorded.transcribeFile(audioBuffer, options), signal);
+    // The file is always the WAV written by the recorder, so say so explicitly:
+    // a bare Buffer uploads as application/octet-stream with no content type.
+    response = await awaitAbortable(
+      deepgram.listen.v1.media.transcribeFile(
+        { data: audioBuffer, contentType: 'audio/wav' },
+        options,
+        sdkRequestOptions(signal),
+      ),
+      signal,
+    );
   } catch (error) {
     throwIfAborted(signal);
-    throw new Error(`Deepgram request failed: ${error?.message || error}`);
+    throw new Error(`Deepgram request failed: ${sdkErrorMessage(error)}`);
   }
   throwIfAborted(signal);
-  debugLog('Deepgram: response received', response?.result ? {
-    duration: response.result?.metadata?.duration,
-    channels: response.result?.metadata?.channels,
-    models: response.result?.metadata?.models,
-    warnings: response.result?.metadata?.warnings,
-    error: response?.error?.message || response?.error,
+  debugLog('Deepgram: response received', response?.metadata ? {
+    duration: response.metadata?.duration,
+    channels: response.metadata?.channels,
+    models: response.metadata?.models,
+    requestId: response.metadata?.request_id,
   } : response);
 
-  if (response?.error) {
-    throw new Error(`Deepgram error: ${response.error.message || response.error}`);
-  }
-
-  const result = response?.result;
+  // The client returns the transcript response itself and rejects on any API
+  // error, so there is no `{ result, error }` envelope to unwrap.
+  const result = response;
   const metadata = result?.metadata || {};
   const channel = result?.results?.channels?.[0];
   const alternative = channel?.alternatives?.[0];
@@ -175,27 +220,28 @@ async function transcribe(apiKey, audioPath, language, model, signal, polishMode
 async function testConnection(apiKey, timeoutMs = 15000) {
   const key = String(apiKey || '').trim();
   if (!key) throw new Error('Deepgram API key not set.');
-  const { createClient } = require('@deepgram/sdk');
-  const deepgram = createClient(key);
+  const { DeepgramClient } = require('@deepgram/sdk');
+  const deepgram = new DeepgramClient({ apiKey: key });
   // Speechmatics has a 15s timeout; an unbounded getProjects() left the
   // settings button hanging disabled forever (F-17).
-  const projects = deepgram.manage.getProjects();
+  const projects = deepgram.manage.v1.projects.list();
   if (projects && typeof projects.catch === 'function') {
     // The loser of the race must never become an unhandled rejection.
     projects.catch(() => {});
   }
   let timer;
   try {
-    const response = await Promise.race([
+    await Promise.race([
       projects,
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error(`Timed out after ${Math.round(timeoutMs / 1000)} seconds`)), timeoutMs);
       }),
     ]);
-    if (response.error) throw new Error(response.error.message || 'Invalid API key');
+    // A rejected key now rejects the promise instead of resolving to
+    // `{ error }`, so reaching this point means the key was accepted.
     return { ok: true, message: 'Connection successful' };
   } catch (error) {
-    const msg = error?.message || String(error);
+    const msg = sdkErrorMessage(error);
     throw new Error(`Deepgram connection failed: ${msg}`);
   } finally {
     if (timer) clearTimeout(timer);
