@@ -32,21 +32,21 @@ function argValue(name, fallback) {
     process.exit(2);
   }
 
-  const { createClient } = require('@deepgram/sdk');
-  const deepgram = createClient(key);
+  const { DeepgramClient } = require('@deepgram/sdk');
+  const deepgram = new DeepgramClient({ apiKey: key });
   const options = { model: 'nova-3', language, smart_format: true };
 
   const query = new URL('https://api.deepgram.com/v1/listen');
   Object.keys(options).forEach((name) => query.searchParams.append(name, String(options[name])));
   console.log(`Request URL : ${query.toString()}`);
 
-  const response = await deepgram.listen.prerecorded.transcribeFile(fs.readFileSync(wavPath), options);
+  const response = await deepgram.listen.v1.media.transcribeFile(
+    { data: fs.readFileSync(wavPath), contentType: 'audio/wav' },
+    options,
+    { timeoutInSeconds: 300 },
+  );
 
-  if (response?.error) {
-    console.error(`Deepgram error: ${response.error.message || response.error}`);
-    process.exit(1);
-  }
-  const data = response?.result;
+  const data = response;
   if (!data) {
     console.error('Deepgram responded without a result object.');
     process.exit(1);
@@ -70,7 +70,9 @@ function argValue(name, fallback) {
     });
   });
 })().catch((error) => {
-  console.error('Request failed :', error.message || String(error));
+  // The SDK's message is a multi-line status + body dump; one line is enough.
+  const message = String(error?.message || error).replace(/\s+/g, ' ').trim();
+  console.error('Request failed :', message.length > 300 ? `${message.slice(0, 300)}…` : message);
   process.exit(1);
 });
 

@@ -178,7 +178,13 @@ test('deepgram testConnection times out instead of hanging forever (F-17)', asyn
   const prevSdk = require.cache[sdkResolved];
   require.cache[sdkResolved] = {
     id: sdkResolved, filename: sdkResolved, loaded: true,
-    exports: { createClient: () => ({ manage: { getProjects: () => new Promise(() => {}) } }) },
+    exports: {
+      DeepgramClient: class {
+        constructor() {
+          this.manage = { v1: { projects: { list: () => new Promise(() => {}) } } };
+        }
+      },
+    },
   };
   const modResolved = require.resolve('../backend/engines/deepgram.cjs');
   const prevMod = require.cache[modResolved];
@@ -200,6 +206,47 @@ test('deepgram testConnection times out instead of hanging forever (F-17)', asyn
     ]),
     /Timed out/,
   );
+});
+
+test('deepgram testConnection reports a non-JSON API error as one readable line', async (t) => {
+  // A proxy that answers with an HTML page instead of JSON: the SDK turns that
+  // into a multi-line `Status code: …\nBody: "<html>…"` message, which the
+  // settings dialog would otherwise show verbatim.
+  const { DeepgramError } = require('@deepgram/sdk');
+  const html = '<html><head><title>502 Bad Gateway</title></head><body>upstream sent no valid response'
+    + ` ${'padding '.repeat(60)}</body></html>`;
+  const failure = new DeepgramError({ statusCode: 502, body: html });
+  const sdkResolved = require.resolve('@deepgram/sdk');
+  const prevSdk = require.cache[sdkResolved];
+  require.cache[sdkResolved] = {
+    id: sdkResolved, filename: sdkResolved, loaded: true,
+    exports: {
+      DeepgramClient: class {
+        constructor() {
+          this.manage = { v1: { projects: { list: () => Promise.reject(failure) } } };
+        }
+      },
+    },
+  };
+  const modResolved = require.resolve('../backend/engines/deepgram.cjs');
+  const prevMod = require.cache[modResolved];
+  delete require.cache[modResolved];
+  t.after(() => {
+    delete require.cache[modResolved];
+    if (prevMod) require.cache[modResolved] = prevMod;
+    delete require.cache[sdkResolved];
+    if (prevSdk) require.cache[sdkResolved] = prevSdk;
+  });
+  const { testConnection } = require('../backend/engines/deepgram.cjs');
+  const error = await testConnection('key', 3000).then(
+    () => { throw new Error('expected testConnection to reject'); },
+    (rejection) => rejection,
+  );
+  assert.match(error.message, /^Deepgram connection failed: /);
+  assert.ok(!/\n/.test(error.message), 'one line, not the status + body dump');
+  assert.match(error.message, /upstream sent no valid response/, 'the body text is what the user sees');
+  assert.ok(!/Status code/.test(error.message), 'the status prefix does not lead the message');
+  assert.ok(error.message.length <= 230, 'a long HTML page is cut short');
 });
 
 // ── F-08: single-flight helper startup ──────────────────────────────────────
