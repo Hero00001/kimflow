@@ -7,10 +7,10 @@
  */
 import { applyLanguage, renderStatic, t } from './i18n';
 
-// Spec §Locked decisions: the floating overlay stays DARK in every theme.
-// Its stylesheet (inline in overlay.html) is self-contained and hardcoded
-// dark, but the attribute is set explicitly so a future default-theme flip
-// can never accidentally lighten this window via shared tokens.
+// The floating overlay stays dark in every theme. Its stylesheet (inline in
+// overlay.html) is self-contained and hardcoded dark, but the attribute is
+// still set here so a future change to the shared light/dark tokens can
+// never lighten this window by accident.
 document.documentElement.dataset.theme = 'dark';
 
 const mic = document.getElementById('mic')!;

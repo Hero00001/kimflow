@@ -1,6 +1,6 @@
 // scripts/widget-shot.cjs
 //
-// Standalone screenshot harness for the flow-bar widget. NOT part of the app,
+// Standalone screenshot script for the flow-bar widget. NOT part of the app,
 // NOT wired into package.json, and never run by the test suite. Run it by hand
 // on a machine with a display:
 //

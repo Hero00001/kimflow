@@ -1,11 +1,11 @@
 /* KimFlow flow-bar widget.
  *
- * Visual specification: dictation-widget-redesign-spec.md §2 and §6.2, as
- * amended by the 2026-11 UX change: the capsule is VISUALS-ONLY. The three
- * round controls (pause/stop/cancel) were removed by user request — the
- * buttons were unreachable on Windows (the click-through poll kept the
- * window ignoring mouse events) and recording control is keyboard-only via
- * the global capture hotkey. The capsule stays draggable.
+ * Visual design, as amended by the 2026-11 UX change: the capsule is
+ * VISUALS-ONLY. The three round controls (pause/stop/cancel) were removed by
+ * user request. They were unreachable on Windows anyway (the click-through
+ * poll kept the window ignoring mouse events), and recording is controlled
+ * from the keyboard through the global capture hotkey. The capsule stays
+ * draggable.
  *
  * Plain static stylesheet — loaded over file:// by the widget BrowserWindow in
  * dev, `npm start` and the packaged asar alike (no bundler, no Vite input).

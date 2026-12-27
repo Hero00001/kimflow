@@ -41,13 +41,12 @@ const WIDGET_HTML_PATH = path.join(__dirname, '..', 'src', 'widget', 'widget.htm
 
 // Click-through is computed HERE, not in the renderer.
 //
-// The design spec drove it from `pill.mouseenter`/`mouseleave`, which cannot
-// work: Chromium swallows every page mouse event inside a
-// `-webkit-app-region: drag` region, and the capsule has to stay draggable.
-// `mouseenter` would never fire, the window would stay click-through, and the
-// capsule could never be clicked or dragged. So the main process polls the
-// cursor and hit-tests it against the capsule box instead — no renderer → main
-// hover IPC at all.
+// The first design tried `pill.mouseenter`/`mouseleave`, which cannot work:
+// Chromium swallows every page mouse event inside a `-webkit-app-region: drag`
+// region, and the capsule has to stay draggable. `mouseenter` would never
+// fire, the window would stay click-through, and the capsule could never be
+// clicked or dragged. So the main process polls the cursor and hit-tests it
+// against the capsule box instead. No hover IPC from the renderer.
 const POLL_INTERVAL_MS = 16; // one tick per frame
 const HOVER_INFLATE = 4; // hysteresis: inflate the hit box by 4px
 const HOVER_CONFIRM_TICKS = 2; // ...and require two agreeing ticks
@@ -141,8 +140,8 @@ function isFiniteRect(rect) {
  * without `hasShadow: false` the OS paints a rectangular drop shadow around
  * the window, which is visible as square fringes at the capsule's corners.
  *
- * `movable` is true (the spec said false): the capsule stays draggable, which
- * the user relies on to move it out of the way.
+ * `movable` is true: the capsule stays draggable so it can be moved out of
+ * the way. (The first draft had this false; that did not survive real use.)
  *
  * @param {{preloadPath?: string, iconPath?: string}} options
  * @returns {object} Electron BrowserWindow options

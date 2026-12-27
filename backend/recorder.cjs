@@ -188,9 +188,9 @@ async function stopRecording(settings, windows, audioBuffer) {
     try {
       switch (settings.engine) {
         case 'local': {
-          // SenseVoice routing (sensevoice spec): only zh/yue/ja/ko, only
-          // when localEngine is sherpa-onnx AND sidecar + model are present;
-          // every other case falls back to whisper.cpp unchanged.
+          // SenseVoice routing: only zh/yue/ja/ko, and only when localEngine
+          // is sherpa-onnx and the sidecar + model are present. Every other
+          // case falls back to whisper.cpp unchanged.
           if (settings.localEngine === 'sherpa-onnx') {
             const routed = resolveSherpaModel(language, settings.sherpaModel, { localEngine: 'sherpa-onnx' });
             if (!routed.fallback) {
